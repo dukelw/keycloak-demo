@@ -1,178 +1,157 @@
-# 🔐 Demo Keycloak SSO với Next.js
+# 🔐 Keycloak Setup Guide
 
-Demo Single Sign-On (SSO) hoàn chỉnh sử dụng Keycloak và Next.js với Docker.
+This guide walks you through setting up Keycloak server for the React SSO demo application.
 
-## 📋 Mục lục
+## Prerequisites
 
-- [Giới thiệu](#giới-thiệu)
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Cấu hình Keycloak](#cấu-hình-keycloak)
-- [Chạy ứng dụng](#chạy-ứng-dụng)
-- [Kiến trúc](#kiến-trúc)
-- [Troubleshooting](#troubleshooting)
+- Docker and Docker Compose installed
+- Ports 8080 available on your machine
 
-## 🎯 Giới thiệu
+## Quick Start
 
-Project này demo cách tích hợp Keycloak Identity and Access Management với Next.js 14 để tạo hệ thống đăng nhập SSO.
-
-**Tính năng:**
-
-- ✅ Keycloak chạy trong Docker
-- ✅ PostgreSQL database
-- ✅ Next.js 14 với App Router
-- ✅ NextAuth. js v5 (Auth. js)
-- ✅ TypeScript
-- ✅ Tailwind CSS
-- ✅ Protected routes
-- ✅ Session management
-
-## 📦 Yêu cầu
-
-- Docker và Docker Compose
-- Node.js 18+
-- npm hoặc yarn hoặc pnpm
-
-## 🚀 Cài đặt
-
-### Bước 1: Clone repository
+### 1. Start Keycloak Server
 
 ```bash
-git clone https://github.com/dukelw/keycloak-demo.git
-cd keycloak-demo
-```
-
-### Bước 2: Khởi động Keycloak
-
-```bash
-# Copy file env (optional)
-cp .env.example .env
-
-# Start Keycloak và PostgreSQL
 docker-compose up -d
-
-# Kiểm tra logs
-docker-compose logs -f keycloak
 ```
 
-Đợi khoảng 1-2 phút để Keycloak khởi động hoàn toàn.
+### 2. Access Keycloak Admin Console
 
-Truy cập Keycloak Admin Console: **http://localhost:8080**
-
+- URL: http://localhost:8080
 - Username: `admin`
 - Password: `admin`
 
-### Bước 3: Cấu hình Keycloak
+### 3. Create Realm
 
-Xem hướng dẫn chi tiết tại: **[docs/KEYCLOAK_SETUP.md](docs/KEYCLOAK_SETUP.md)**
+1. Click on the **master** dropdown (top left)
+2. Click **Create Realm**
+3. Enter Realm name: `demo`
+4. Click **Create**
 
-**Tóm tắt:**
+### 4. Create Client
 
-1. Tạo Realm mới tên `demo`
-2. Tạo Client ID: `nextjs-client`
-3. Cấu hình Valid Redirect URIs: `http://localhost:3000/*`
-4. Lấy Client Secret
-5. Tạo test user
+1. Navigate to **Clients** → **Create client**
 
-### Bước 4: Setup Next.js application
+**General Settings:**
+
+- Client type: `OpenID Connect`
+- Client ID: `reactjs-client`
+- Click **Next**
+
+**Capability config:**
+
+- ❌ **Client authentication**: `OFF` (Important for public clients)
+- ❌ **Authorization**: `OFF`
+- ✅ **Standard flow**: `ON`
+- ✅ **Direct access grants**: `ON`
+- Click **Next**
+
+**Login settings:**
+
+- Valid redirect URIs:
+  - `http://localhost:5173/*`
+  - `http://localhost:3000/*`
+- Valid post logout redirect URIs:
+  - `http://localhost:5173/*`
+  - `http://localhost:3000/*`
+- Web origins:
+  - `http://localhost:5173`
+  - `http://localhost:3000`
+- Click **Save**
+
+### 5. Create Test User
+
+1. Navigate to **Users** → **Add user**
+
+**User details:**
+
+- Username: `testuser`
+- Email: `testuser@example.com`
+- First name: `Test`
+- Last name: `User`
+- ✅ **Email verified**: `ON`
+- Click **Create**
+
+**Set password:**
+
+1. Go to **Credentials** tab
+2. Click **Set password**
+3. Password: `password123`
+4. ❌ **Temporary**: `OFF`
+5. Click **Save**
+6. Confirm by clicking **Save password**
+
+### 6. Verify Configuration
+
+Test the OpenID configuration endpoint:
 
 ```bash
-cd nextjs-app
-
-# Install dependencies
-npm install
-
-# Copy env file
-cp .env. local.example .env.local
+curl http://localhost:8080/realms/demo/.well-known/openid-configuration
 ```
 
-Cập nhật file `.env.local` với thông tin từ Keycloak:
+You should see a JSON response with Keycloak endpoints.
 
-```env
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your-generated-secret-key
-KEYCLOAK_ID=nextjs-client
-KEYCLOAK_SECRET=your-client-secret-from-keycloak
-KEYCLOAK_ISSUER=http://localhost:8080/realms/demo
-```
-
-**Tạo NEXTAUTH_SECRET:**
-
-```bash
-openssl rand -base64 32
-```
-
-### Bước 5: Chạy Next.js app
+### 7. Testing
 
 ```bash
 npm run dev
 ```
 
-Mở trình duyệt: **http://localhost:3000**
+then go to http://localhost:5173 to test.
 
-## 🎮 Sử dụng
+## Configuration Summary
 
-1. Truy cập http://localhost:3000
-2. Click nút **"Đăng nhập"**
-3. Bạn sẽ được redirect đến Keycloak login page
-4. Đăng nhập với user đã tạo trong Keycloak
-5. Sau khi login thành công, bạn sẽ thấy thông tin user
-6. Truy cập **/dashboard** để vào trang protected
-7. Click **"Đăng xuất"** để logout
+| Setting           | Value                              |
+| ----------------- | ---------------------------------- |
+| **Keycloak URL**  | `http://localhost:8080`            |
+| **Client URL**    | `http://localhost:5173`            |
+| **Realm**         | `demo`                             |
+| **Client ID**     | `reactjs-client`                   |
+| **Client Type**   | Public (Client authentication OFF) |
+| **Test User**     | `testuser`                         |
+| **Test Password** | `password123`                      |
 
-## 🏗️ Kiến trúc
+## Troubleshooting
 
-```
-┌─────────────┐         ┌──────────────┐         ┌──────────────┐
-│   Browser   │────────▶│   Next.js    │────────▶│   Keycloak   │
-│             │◀────────│  (Frontend)  │◀────────│     (IdP)    │
-└─────────────┘         └──────────────┘         └──────────────┘
-                               │                          │
-                               │                          │
-                               ▼                          ▼
-                        ┌──────────────┐         ┌──────────────┐
-                        │  NextAuth.js │         │  PostgreSQL  │
-                        │   (Session)  │         │  (Database)  │
-                        └──────────────┘         └──────────────┘
-```
-
-## 🛠️ Troubleshooting
-
-### Keycloak không khởi động
+### Port 8080 already in use
 
 ```bash
-# Xem logs
-docker-compose logs keycloak
+# Find process using port 8080
+lsof -i :8080
 
-# Restart
-docker-compose restart keycloak
+# Kill the process
+kill -9 <PID>
 ```
 
-### Lỗi "Invalid redirect_uri"
+### Cannot access Keycloak Admin Console
 
-- Kiểm tra Valid Redirect URIs trong Keycloak Client settings
-- Đảm bảo có: `http://localhost:3000/*`
+```bash
+# Check if container is running
+docker ps
 
-### Lỗi "ECONNREFUSED" khi login
+# Check logs
+docker logs keycloak
 
-- Kiểm tra Keycloak đang chạy: `docker ps`
-- Kiểm tra KEYCLOAK_ISSUER trong `.env.local`
+# Restart container
+docker restart keycloak
+```
 
-### Session không lưu
+### 401 Unauthorized Error
 
-- Kiểm tra NEXTAUTH_SECRET đã được set
-- Clear browser cookies và thử lại
+- Ensure **Client authentication** is `OFF`
+- Verify **Valid redirect URIs** match your app URL
+- Check **Web origins** are configured correctly
 
-## 📚 Tài liệu tham khảo
+## Advanced Configuration
 
-- [Keycloak Documentation](https://www.keycloak.org/documentation)
-- [NextAuth.js Documentation](https://next-auth.js.org/)
-- [Next.js Documentation](https://nextjs.org/docs)
+### Enable User Registration
 
-## 📝 License
+1. Navigate to **Realm settings** → **Login**
+2. ✅ Enable **User registration**
+3. Click **Save**
 
-MIT License - Free to use for learning and commercial projects.
+### Customize Login Theme
 
-## 👨‍💻 Author
-
-Created by [dukelw](https://github.com/dukelw)
+1. Navigate to **Realm settings** → **Themes**
+2. Select desired theme from **Login theme** dropdown
+3. Click **Save**
